@@ -36,6 +36,9 @@ Repository = "https://github.com/dileepadev/qa-test-pilot"
 Issues = "https://github.com/dileepadev/qa-test-pilot/issues"
 Changelog = "https://github.com/dileepadev/qa-test-pilot/blob/main/CHANGELOG.md"
 
+[project.scripts]
+qatestpilot = "qatestpilot.cli:app"
+
 [dependency-groups]
 dev = [
   "mypy>=1.13",
@@ -73,6 +76,8 @@ ignore = [
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
+# This file is copied into generated suites, where pytest finds qa_runtime.
+"src/qatestpilot/generate/conftest_template.py" = ["D107", "S101"]
 "tests/**" = [
   "S101",  # assert is the point of a test
   "S105",  # the secrets in the redaction tests are made up
@@ -90,6 +95,10 @@ mypy_path = ["src", "."]
 plugins = ["pydantic.mypy"]
 warn_unreachable = true
 pretty = true
+
+[[tool.mypy.overrides]]
+module = "qa_runtime"
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

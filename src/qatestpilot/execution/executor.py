@@ -29,7 +29,7 @@ MAX_RESPONSE_BYTES = 1_000_000
 MAX_STORED_CHARACTERS = 20_000
 
 # These describe the connection, so a plan does not get to choose them.
-_RESERVED_HEADERS = frozenset({"host", "content-length", "transfer-encoding", "connection"})
+RESERVED_HEADERS = frozenset({"host", "content-length", "transfer-encoding", "connection"})
 
 
 @dataclass(frozen=True)
@@ -198,7 +198,7 @@ class Executor:
         headers = {
             name: str(value)
             for name, value in fill(step.headers, variables).items()
-            if name.lower() not in _RESERVED_HEADERS
+            if name.lower() not in RESERVED_HEADERS
         }
         return self._client.build_request(
             endpoint.method,

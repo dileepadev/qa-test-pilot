@@ -4,7 +4,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 
 from pydantic_ai import Agent, ModelRetry, RunContext
-from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
+from pydantic_ai.exceptions import AgentRunError, UsageLimitExceeded
 from pydantic_ai.models import Model
 
 from qatestpilot.agents.budget import Budget
@@ -158,7 +158,7 @@ async def plan_scenarios(
 
     Raises:
         UsageLimitExceeded: If the token limit is reached before any batch is planned.
-        UnexpectedModelBehavior: If the model gives no usable plan for any batch.
+        AgentRunError: If the model gives no usable plan for any batch.
     """
     deps = PlannerDeps(index)
     planned: list[PlannedScenario] = []
@@ -180,7 +180,7 @@ async def plan_scenarios(
             left = [endpoint for rest in batches[number:] for endpoint in rest]
             deps.notes.append(_not_planned(left, "the token limit was reached"))
             break
-        except UnexpectedModelBehavior as error:
+        except AgentRunError as error:
             failure = error
             deps.notes.append(_not_planned(batch, "the model gave no usable plan"))
             continue
