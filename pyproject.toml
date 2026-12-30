@@ -63,6 +63,7 @@ select = [
   "A", "ANN", "B", "C4", "D", "E", "F", "I", "N", "PTH", "RUF", "S", "SIM", "T20", "UP", "W",
 ]
 ignore = [
+  "D107",    # the class docstring covers the constructor
   "D203",    # conflicts with D211
   "D213",    # conflicts with D212
   "ANN401",  # JSON values really are Any
