@@ -18,7 +18,7 @@ This file tracks what is done, what is decided, and what may come next.
 - [x] 0.9 The QA report
 - [x] 0.10 pytest generation
 - [x] 0.11 The HTTP service
-- [ ] 0.12 Release v0.1.0
+- [x] 0.12 Release v0.1.0
 
 ## Next
 
