@@ -26,9 +26,10 @@ from qatestpilot.pipeline import (
     prepare,
 )
 from qatestpilot.report import build_report, render_markdown
-from qatestpilot.safety import TargetNotAllowedError
+from qatestpilot.safety import TargetNotAllowedError, is_loopback
 from qatestpilot.sample import ALL_BUG_IDS, PLANTED_BUGS, create_sample_app, load_sample_spec
 from qatestpilot.sample.recording import RecordedThinker
+from qatestpilot.service import create_service
 from qatestpilot.store import RunNotFoundError, SqlRunStore
 from qatestpilot.text import one_line
 
@@ -188,6 +189,18 @@ def sample_api(
 ) -> None:
     """Serve the sample API on this machine."""
     uvicorn.run(create_sample_app(() if fixed else ALL_BUG_IDS), host="127.0.0.1", port=port)
+
+
+@app.command()
+def serve(
+    host: Annotated[str, typer.Option(help="Address to listen on.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option(min=1, max=65535)] = 8800,
+) -> None:
+    """Serve runs over HTTP. The limits come from QATESTPILOT_* variables."""
+    settings = Settings()
+    if not is_loopback(host) and not settings.api_token.get_secret_value():
+        raise _stop("Set QATESTPILOT_API_TOKEN before listening on an address others can reach")
+    uvicorn.run(create_service(settings), host=host, port=port)
 
 
 def _prepare(request: RunRequest) -> tuple[RunRequest, Target]:
