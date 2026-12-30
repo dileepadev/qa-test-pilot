@@ -16,10 +16,17 @@ from pydantic_ai.messages import (
     UserPromptPart,
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.ollama import OllamaModel
 from pydantic_ai.models.test import TestModel
 from tests.helpers import execute, sample_index, scenario
 
-from qatestpilot.agents import Budget, analyse_failures, plan_problems, plan_scenarios
+from qatestpilot.agents import (
+    Budget,
+    analyse_failures,
+    plan_problems,
+    plan_scenarios,
+    resolve_model,
+)
 from qatestpilot.models import Classification, Finding, Scenario, ScenarioResult, TestPlan
 
 HEALTH = {"name": "ask", "operation_id": "getHealth", "expect_status": [200]}
@@ -338,3 +345,17 @@ def test_the_analyst_can_look_at_other_results() -> None:
 
 def test_the_plan_model_is_not_collected_by_pytest() -> None:
     assert TestPlan.__test__ is False
+
+
+def test_ollama_is_asked_for_output_that_fits_the_schema(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
+    model = resolve_model("ollama:qwen3:4b-instruct")
+    assert isinstance(model, OllamaModel)
+    assert model.model_name == "qwen3:4b-instruct"
+    assert model.profile["default_structured_output_mode"] == "native"
+
+
+def test_other_models_are_left_to_pydantic_ai() -> None:
+    scripted_model = TestModel()
+    assert resolve_model("anthropic:claude-opus-5") == "anthropic:claude-opus-5"
+    assert resolve_model(scripted_model) is scripted_model

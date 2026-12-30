@@ -9,7 +9,7 @@ from typing import Any, Protocol
 import httpx
 from pydantic_ai.models import Model
 
-from qatestpilot.agents import Budget, analyse_failures, plan_scenarios
+from qatestpilot.agents import Budget, analyse_failures, plan_scenarios, resolve_model
 from qatestpilot.execution import Executor, Limits
 from qatestpilot.models import (
     Finding,
@@ -50,7 +50,7 @@ class ModelThinker:
     """Asks a model."""
 
     def __init__(self, model: Model | str, max_tokens: int) -> None:
-        self._model = model
+        self._name = model
         self._budget = Budget(max_tokens)
 
     async def plan(
@@ -59,7 +59,7 @@ class ModelThinker:
         """Decide what is worth testing."""
         return await plan_scenarios(
             index,
-            self._model,
+            resolve_model(self._name),
             self._budget,
             max_scenarios=max_scenarios,
             allow_destructive=allow_destructive,
@@ -72,7 +72,8 @@ class ModelThinker:
         results: Sequence[ScenarioResult],
     ) -> tuple[list[Finding], list[str]]:
         """Explain the failures."""
-        return await analyse_failures(index, scenarios, results, self._model, self._budget)
+        model = resolve_model(self._name)
+        return await analyse_failures(index, scenarios, results, model, self._budget)
 
     def used(self) -> TokenUsage:
         """Say what the model calls have used."""
