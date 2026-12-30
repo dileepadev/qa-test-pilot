@@ -1,0 +1,198 @@
+- scenario:
+    title: A new user can be read back
+    category: happy_path
+    rationale: createUser returns a User, and getUser should return the same one.
+    steps:
+      - name: create a user
+        operation_id: createUser
+        body: { email: "{{unique}}@example.com", name: Grace }
+        expect_status: [201]
+        checks:
+          - { kind: matches_schema }
+          - { kind: json_equals, path: $.email, value: "{{unique}}@example.com" }
+        captures: [{ name: user_id, path: $.id }]
+      - name: read it back
+        operation_id: getUser
+        path_params: { user_id: "{{user_id}}" }
+        expect_status: [200]
+        checks:
+          - { kind: json_equals, path: $.id, value: "{{user_id}}" }
+          - { kind: json_equals, path: $.name, value: Grace }
+- scenario:
+    title: Two users cannot share an email address
+    category: conflict
+    rationale: createUser declares 409 when another user already has the address.
+    steps:
+      - name: create a user
+        operation_id: createUser
+        body: { email: "{{unique}}@example.com", name: Grace }
+        expect_status: [201]
+      - name: create another with the same address
+        operation_id: createUser
+        body: { email: "{{unique}}@example.com", name: Joan }
+        expect_status: [409]
+  finding:
+    classification: implementation_bug
+    severity: high
+    confidence: high
+    title: A duplicate email address is accepted
+    explanation: >-
+      The specification declares 409 for an address that is already in use. The second
+      request used the same address and was answered with 201 and a new user.
+    suggestion: Check for an existing user before creating one, and add a unique constraint.
+- scenario:
+    title: An invalid email address is refused
+    category: validation
+    rationale: "NewUser.email has format: email, and createUser declares 422."
+    steps:
+      - name: send something that is not an address
+        operation_id: createUser
+        body: { email: not-an-address, name: Grace }
+        expect_status: [422]
+  finding:
+    classification: implementation_bug
+    severity: medium
+    confidence: high
+    title: Any text is accepted as an email address
+    explanation: >-
+      The schema says format: email. "not-an-address" was answered with 201 and stored.
+    suggestion: Validate the address in createUser and answer 422.
+- scenario:
+    title: An unknown user is a 404
+    category: not_found
+    rationale: getUser declares 404 when nothing has the id.
+    steps:
+      - name: read a user that does not exist
+        operation_id: getUser
+        path_params: { user_id: 999999999 }
+        expect_status: [404]
+  finding:
+    classification: implementation_bug
+    severity: medium
+    confidence: high
+    title: An unknown user returns 200 with a null body
+    explanation: >-
+      The specification declares 404. The API answered 200 with null, so a client
+      cannot tell a missing user from a real one by the status.
+    suggestion: Answer 404 in getUser when no user has the id.
+- scenario:
+    title: Deleting a user twice is a 404 the second time
+    category: idempotency
+    rationale: deleteUser declares 404 when nothing has the id, and the user is gone by then.
+    steps:
+      - name: create a user
+        operation_id: createUser
+        body: { email: "{{unique}}@example.com", name: Grace }
+        expect_status: [201]
+        captures: [{ name: user_id, path: $.id }]
+      - name: delete it
+        operation_id: deleteUser
+        path_params: { user_id: "{{user_id}}" }
+        expect_status: [204]
+      - name: delete it again
+        operation_id: deleteUser
+        path_params: { user_id: "{{user_id}}" }
+        expect_status: [404]
+  finding:
+    classification: implementation_bug
+    severity: low
+    confidence: high
+    title: Deleting a missing user reports success
+    explanation: >-
+      The specification declares 404 when nothing has the id. The second DELETE was
+      answered with 204, as if a user had been deleted.
+    suggestion: Answer 404 in deleteUser when there is nothing to delete.
+- scenario:
+    title: A limit of zero is refused
+    category: boundary
+    rationale: The limit parameter has a minimum of 1, and listUsers declares 422.
+    steps:
+      - name: ask for zero users
+        operation_id: listUsers
+        query: { limit: 0 }
+        expect_status: [422]
+  finding:
+    classification: implementation_bug
+    severity: low
+    confidence: high
+    title: The minimum of the limit parameter is not enforced
+    explanation: The parameter has a minimum of 1. A limit of 0 was answered with 200.
+    suggestion: Validate limit in listUsers and answer 422 outside 1 to 100.
+- scenario:
+    title: The largest limit is accepted
+    category: boundary
+    rationale: The limit parameter has a maximum of 100, so 100 itself is valid.
+    steps:
+      - name: ask for 100 users
+        operation_id: listUsers
+        query: { limit: 100 }
+        expect_status: [200]
+        checks: [{ kind: matches_schema }]
+- scenario:
+    title: A quantity of zero is refused
+    category: boundary
+    rationale: NewOrder.quantity has a minimum of 1, and createOrder declares 422.
+    steps:
+      - name: create a user
+        operation_id: createUser
+        body: { email: "{{unique}}@example.com", name: Grace }
+        expect_status: [201]
+        captures: [{ name: user_id, path: $.id }]
+      - name: order nothing
+        operation_id: createOrder
+        body: { user_id: "{{user_id}}", quantity: 0 }
+        expect_status: [422]
+  finding:
+    classification: implementation_bug
+    severity: medium
+    confidence: high
+    title: An order for zero items is accepted
+    explanation: The schema has a minimum of 1. A quantity of 0 was answered with 201.
+    suggestion: Validate quantity in createOrder and answer 422 outside 1 to 100.
+- scenario:
+    title: An order for an unknown user is a 404
+    category: not_found
+    rationale: createOrder declares 404 when nothing has the id.
+    steps:
+      - name: order for a user that does not exist
+        operation_id: createOrder
+        body: { user_id: 999999999, quantity: 1 }
+        expect_status: [404]
+  finding:
+    classification: specification_defect
+    severity: low
+    confidence: medium
+    title: createOrder answers 400, which the specification does not declare
+    explanation: >-
+      The API refuses the order, which is right, but it answers 400. The specification
+      declares only 201, 404 and 422 here.
+    suggestion: Declare the 400, or change the API to answer 404.
+- scenario:
+    title: An order has the declared shape when it is read
+    category: contract
+    rationale: Order.total is declared as a number.
+    steps:
+      - name: create a user
+        operation_id: createUser
+        body: { email: "{{unique}}@example.com", name: Grace }
+        expect_status: [201]
+        captures: [{ name: user_id, path: $.id }]
+      - name: place an order
+        operation_id: createOrder
+        body: { user_id: "{{user_id}}", quantity: 2 }
+        expect_status: [201]
+        captures: [{ name: order_id, path: $.id }]
+      - name: read the order
+        operation_id: getOrder
+        path_params: { order_id: "{{order_id}}" }
+        expect_status: [200]
+        checks: [{ kind: matches_schema }]
+  finding:
+    classification: implementation_bug
+    severity: medium
+    confidence: high
+    title: The total of an order is a string
+    explanation: >-
+      The schema declares total as a number. getOrder returned "19.98", in quotes, while
+      createOrder returned a number.
+    suggestion: Return the total as a number in getOrder.

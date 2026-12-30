@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from datetime import UTC
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, Self
 
 from pydantic import BaseModel
 from sqlalchemy import create_engine, delete, event, select
@@ -68,6 +68,14 @@ class SqlRunStore:
             self._engine = create_engine(f"sqlite:///{path}")
         event.listen(self._engine, "connect", _enforce_foreign_keys)
         Base.metadata.create_all(self._engine)
+
+    def __enter__(self) -> Self:
+        """Use the store in a ``with`` block to have it closed."""
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        """Close the database."""
+        self.close()
 
     def close(self) -> None:
         """Close the database."""

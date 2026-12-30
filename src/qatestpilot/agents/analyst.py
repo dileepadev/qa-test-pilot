@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 from pydantic_ai import Agent, ModelRetry, RunContext
-from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
+from pydantic_ai.exceptions import AgentRunError, UsageLimitExceeded
 from pydantic_ai.models import Model
 
 from qatestpilot.agents.budget import Budget
@@ -119,7 +119,8 @@ async def analyse_failures(
 ) -> tuple[list[Finding], list[str]]:
     """Explain every scenario that failed.
 
-    Running out of tokens, or a model that gives no usable answer, does not raise.
+    Running out of tokens, a provider that fails, or a model that gives no usable
+    answer does not raise.
     The failures stand without an explanation, and a note says so.
 
     Returns:
@@ -147,7 +148,7 @@ async def analyse_failures(
             )
         except UsageLimitExceeded:
             break
-        except UnexpectedModelBehavior:
+        except AgentRunError:
             continue
         findings.extend(answer.output.findings)
 
