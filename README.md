@@ -5,7 +5,7 @@
 QATestPilot reads an OpenAPI specification, decides what is worth testing, sends the requests, looks into what failed, and leaves you with a QA report and a `pytest` suite you can run again.
 
 > [!NOTE]
-> **Status: early development.** Everything described here works and is tested. It has not been measured with a large model yet, and it has not been used on a third-party API. [TODO.md](TODO.md) lists what is next.
+> **Status: early development.** Everything described here works and is tested. It has been run with one small local model, not yet with the default model, and not on a third-party API. [TODO.md](TODO.md) lists what is next.
 
 [How it works](docs/how-it-works.md) · [Concepts](docs/concepts.md) · [Architecture](docs/architecture.md) · [Agent tools](docs/agent-tools.md) · [Glossary](docs/glossary.md)
 
@@ -81,7 +81,7 @@ OLLAMA_CONTEXT_LENGTH=16384 ollama serve
 ```
 
 ```bash
-OLLAMA_BASE_URL=http://localhost:11434/v1 qatestpilot run openapi.json --model ollama:qwen3:4b-instruct
+OLLAMA_BASE_URL=http://localhost:11434/v1 qatestpilot run openapi.json --model ollama:MODEL
 ```
 
 ### The generated tests
@@ -124,6 +124,13 @@ qatestpilot run http://127.0.0.1:8900/openapi.json --allow-destructive
 ```bash
 qatestpilot eval RUN_ID
 ```
+
+| Plan | Bugs found | False alarms |
+| --- | --- | --- |
+| Written by hand, used in the demo | 8 of 8 | 0 in 10 scenarios |
+| `qwen3:1.7b` on a laptop, asked for 2 scenarios on 4 of the 7 endpoints | 0 | 2 in 2 scenarios |
+
+The first row shows that the tool finds what a good plan asks about. The second shows that a very small model does not write a good plan. The default model has not been graded yet.
 
 ## Run it as a service
 
