@@ -8,8 +8,8 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from qatestpilot.jsonpath import parse_path
 from qatestpilot.openapi.index import EndpointIndex
+from qatestpilot.runtime import parse_path
 
 
 class Model(BaseModel):
