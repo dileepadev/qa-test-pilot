@@ -1,0 +1,104 @@
+[project]
+name = "qatestpilot"
+version = "0.0.1"
+description = "An autonomous AI agent for API testing, failure analysis, and QA automation."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Dileepa Bandara", email = "contact@dileepa.dev" }]
+keywords = ["api-testing", "openapi", "qa", "agents", "pytest", "llm"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Software Development :: Testing",
+]
+dependencies = [
+  "fastapi>=0.115",
+  "httpx>=0.28,<1",
+  "jsonschema>=4.23",
+  "pydantic>=2.10",
+  "pydantic-ai-slim[anthropic,openai]>=2.80,<3",
+  "pydantic-settings>=2.6",
+  "pyyaml>=6.0",
+  "sqlalchemy>=2.0.36",
+  "typer>=0.15",
+  "uvicorn>=0.32",
+]
+
+[project.urls]
+Homepage = "https://github.com/dileepadev/qa-test-pilot"
+Repository = "https://github.com/dileepadev/qa-test-pilot"
+Issues = "https://github.com/dileepadev/qa-test-pilot/issues"
+Changelog = "https://github.com/dileepadev/qa-test-pilot/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+  "mypy>=1.13",
+  "pytest>=8.3",
+  "pytest-cov>=6.0",
+  "ruff>=0.8",
+  "types-jsonschema>=4.23",
+  "types-pyyaml>=6.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/qatestpilot"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "A", "ANN", "B", "C4", "D", "E", "F", "I", "N", "PTH", "RUF", "S", "SIM", "T20", "UP", "W",
+]
+ignore = [
+  "D203",    # conflicts with D211
+  "D213",    # conflicts with D212
+  "ANN401",  # JSON values really are Any
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+  "S101",  # assert is the point of a test
+  "S105",  # the secrets in the redaction tests are made up
+  "S106",
+  "S603",  # generated suites are run in a subprocess
+  "D103",  # test functions document themselves by name
+]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "tests"]
+strict = true
+explicit_package_bases = true
+mypy_path = ["src", "."]
+plugins = ["pydantic.mypy"]
+warn_unreachable = true
+pretty = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["src/qatestpilot"]
+
+[tool.coverage.report]
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:"]
