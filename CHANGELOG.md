@@ -9,9 +9,13 @@ Changes are organized into the following categories:
 - **Fixed:** Bug fixes that resolve issues or correct unintended behavior.
 - **Removed:** Features or components that have been removed from the project.
 
-## [0.1.0] - 2026-12-31
+## [Unreleased]
 
-### Added
+- Changes for the next release are available in development branches.
+
+## [v0.1.0] - 2026-12-31
+
+### Added - v0.1.0
 
 - **Runs, end to end.** `qatestpilot run` goes from an OpenAPI specification to a QA report and a `pytest` suite.
 - **Specifications.** OpenAPI 3.0 and 3.1, as JSON or YAML, from a file or a URL.
@@ -25,3 +29,12 @@ Changes are organized into the following categories:
 - **Sample API.** Eight planted bugs, each with its own switch, and `qatestpilot eval` to count how many a plan finds.
 - **Demo.** `qatestpilot demo` needs no model and no API key.
 - Other commands: `inspect`, `runs`, `export` and `sample-api`.
+
+<!-- e.g., -->
+<!-- Unreleased -->
+<!-- v2.0.0 -->
+<!-- v0.1.0 -->
+<!-- v0.0.1 -->
+
+[Unreleased]: https://github.com/dileepadev/qa-test-pilot/branches
+[v0.1.0]: https://github.com/dileepadev/qa-test-pilot/releases/tag/v0.1.0
